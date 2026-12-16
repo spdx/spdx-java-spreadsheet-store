@@ -36,7 +36,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-
 /**
  * ODS files from LibreOffice end every sheet with empty rows.
  * Those rows must be ignored: content matches the XLSX example.
@@ -55,11 +54,11 @@ public class OdsEmptyRowsTest {
 
 	/** Element IDs and counts found in a spreadsheet */
 	private static class Contents {
-		List<String> files = new ArrayList<>();
-		List<String> snippets = new ArrayList<>();
-		List<String> packages = new ArrayList<>();
-		int relationships = 0;
-		int annotations = 0;
+		List<String> files;
+		List<String> snippets;
+		List<String> packages;
+		int relationships;
+		int annotations;
 	}
 
 	private Contents load(String path) throws InvalidSPDXAnalysisException, IOException {

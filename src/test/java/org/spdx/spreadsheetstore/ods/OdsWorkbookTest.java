@@ -388,7 +388,6 @@ public class OdsWorkbookTest {
 		OdsWorkbook workbook = new OdsWorkbook();
 		Sheet sheet = workbook.createSheet("Interior");
 		sheet.createRow(0).createCell(0).setCellValue("first");
-		// Row 3 inside the appended block: SODS writes to the last row of a trailing block hit the whole block
 		((OdsSheet) sheet).getSodsSheet().appendRows(4);
 		sheet.createRow(3).createCell(0).setCellValue("last");
 		assertEquals(3, sheet.getLastRowNum());
