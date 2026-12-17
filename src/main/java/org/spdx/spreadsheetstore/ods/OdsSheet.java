@@ -97,8 +97,8 @@ public class OdsSheet implements Sheet {
 		if (row != null) {
 			return row;
 		}
-		// Null outside the content range, as in POI: SODS loads the empty rows LibreOffice
-		// writes around the data as real rows.
+		// Null outside the content range, as in POI: SODS loads empty rows before and after
+		// the data as real rows.
 		// Empty rows inside the range are returned; POI returns null for those not created.
 		if (rownum >= 0 && rownum < sodsSheet.getMaxRows() && inContentRange(rownum)) {
 			OdsRow newRow = new OdsRow(this, rownum);

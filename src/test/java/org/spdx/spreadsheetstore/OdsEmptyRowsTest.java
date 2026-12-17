@@ -37,7 +37,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * ODS files from LibreOffice end every sheet with empty rows.
+ * ODS files can have empty rows before or after the data.
  * Those rows must be ignored: content matches the XLSX example.
  * Fixtures: <code>TestFiles/ods</code>.
  */
