@@ -46,15 +46,6 @@ public class OdsSheet implements Sheet {
 	private final OdsWorkbook workbook;
 	private final com.github.miachm.sods.Sheet sodsSheet;
 	private final NavigableMap<Integer, OdsRow> rows = new TreeMap<>();
-	/**
-	 * Lowest and highest SODS rows that may hold content, -1 if none.
-	 * Set by the first scan, then only narrowed.
-	 */
-	private int firstContentRow = -1;
-	private int lastContentRow = -1;
-	private boolean contentScanned = false;
-	private static final int PROBE_COLUMNS = 8;
-
 	private final List<CellRangeAddress> mergedRegions = new ArrayList<>();
 
 	/**
@@ -100,7 +91,8 @@ public class OdsSheet implements Sheet {
 		// Null outside the content range, as in POI: SODS loads empty rows before and after
 		// the data as real rows.
 		// Empty rows inside the range are returned; POI returns null for those not created.
-		if (rownum >= 0 && rownum < sodsSheet.getMaxRows() && inContentRange(rownum)) {
+		if (rownum >= 0 && rownum >= sodsSheet.getFirstRowWithContent()
+				&& rownum <= sodsSheet.getLastRowWithContent()) {
 			OdsRow newRow = new OdsRow(this, rownum);
 			rows.put(rownum, newRow);
 			return newRow;
@@ -118,79 +110,19 @@ public class OdsSheet implements Sheet {
 		}
 	}
 
-	/**
-	 * Finds the first and last rows with content.
-	 * First scan covers the whole sheet; later scans narrow the cached range.
-	 */
-	private void scanContentRows() {
-		if (contentScanned && firstContentRow < 0) {
-			return;
-		}
-		int first = contentScanned ? firstContentRow : 0;
-		int last = contentScanned ? lastContentRow : sodsSheet.getMaxRows() - 1;
-		while (first <= last && !rowHasContent(first)) {
-			first++;
-		}
-		while (last >= first && !rowHasContent(last)) {
-			last--;
-		}
-		boolean hasContent = first <= last;
-		firstContentRow = hasContent ? first : -1;
-		lastContentRow = hasContent ? last : -1;
-		contentScanned = true;
-	}
-
-	/**
-	 * @param row SODS row index
-	 * @return true if any cell in the row has a value, formula or annotation (style alone is not content)
-	 */
-	private boolean rowHasContent(int row) {
-		int maxCols = sodsSheet.getMaxColumns();
-		// Probe leading cells first: content rows exit without a full-width read.
-		int probe = Math.min(maxCols, PROBE_COLUMNS);
-		for (int col = 0; col < probe; col++) {
-			com.github.miachm.sods.Range cell = sodsSheet.getRange(row, col);
-			if (cell.getValue() != null || cell.getFormula() != null || cell.getAnnotation() != null) {
-				return true;
-			}
-		}
-		if (maxCols <= probe) {
-			return false;
-		}
-		com.github.miachm.sods.Range rest = sodsSheet.getRange(row, probe, 1, maxCols - probe);
-		return anyNonNull(rest.getValues()[0]) || anyNonNull(rest.getFormulas()[0])
-				|| anyNonNull(rest.getAnnotations()[0]);
-	}
-
-	private static boolean anyNonNull(Object[] cells) {
-		for (Object cell : cells) {
-			if (cell != null) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	private boolean inContentRange(int row) {
-		if (!contentScanned) {
-			scanContentRows();
-		}
-		return row >= firstContentRow && row <= lastContentRow;
-	}
-
 	@Override
 	public synchronized int getFirstRowNum() {
-		scanContentRows();
+		int first = sodsSheet.getFirstRowWithContent();
 		if (rows.isEmpty()) {
-			return firstContentRow;
+			return first;
 		}
-		return firstContentRow < 0 ? rows.firstKey() : Math.min(rows.firstKey(), firstContentRow);
+		return first < 0 ? rows.firstKey() : Math.min(rows.firstKey(), first);
 	}
 
 	@Override
 	public synchronized int getLastRowNum() {
-		scanContentRows();
-		return rows.isEmpty() ? lastContentRow : Math.max(rows.lastKey(), lastContentRow);
+		int last = sodsSheet.getLastRowWithContent();
+		return rows.isEmpty() ? last : Math.max(rows.lastKey(), last);
 	}
 
 	@Override
