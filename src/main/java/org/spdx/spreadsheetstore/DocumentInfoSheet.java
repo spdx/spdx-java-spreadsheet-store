@@ -91,7 +91,12 @@ public abstract class DocumentInfoSheet extends AbstractSheet {
 	
 	protected Row getDataRow(int rowIndex) {
 		while (firstRowNum + DATA_ROW_NUM + rowIndex > lastRowNum) {
-			addRow();
+			// lastRowNum ignores rows with an empty first cell: keep them, addRow() replaces them
+			if (sheet.getRow(lastRowNum + 1) == null) {
+				addRow();
+			} else {
+				lastRowNum++;
+			}
 		}
 		Row dataRow = sheet.getRow(firstRowNum + DATA_ROW_NUM + rowIndex);
 		if (dataRow == null) {

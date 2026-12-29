@@ -174,6 +174,23 @@ public class DocumentInfoSheetTest extends TestCase {
 		}
 	}
 
+	public void testSetterKeepsOtherColumnsOfLoadedRows() throws SpreadsheetException {
+		Collection<String> createdBys = Arrays.asList("Person: A", "Tool: B", "Organization: C");
+		Collection<String> describes = Arrays.asList("SPDXRef-1", "SPDXRef-2", "SPDXRef-3");
+		for (java.util.function.Supplier<Workbook> workbookFactory : SpreadsheetTestUtils.WORKBOOK_FACTORIES) {
+			Workbook wb = workbookFactory.get();
+			String format = "[format=" + wb.getClass().getSimpleName() + "]";
+			DocumentInfoSheet.create(wb, "Origins", DOCUMENT_URI);
+			DocumentInfoSheet.openVersion(wb, "Origins", SpdxSpreadsheet.CURRENT_VERSION, modelStore, copyManager)
+					.setCreatedBy(createdBys);
+			// reopen: the last row is computed from the first column
+			DocumentInfoSheet reopened = DocumentInfoSheet.openVersion(wb, "Origins", SpdxSpreadsheet.CURRENT_VERSION, modelStore, copyManager);
+			reopened.setDocumentDescribes(describes);
+			assertEquals(format, createdBys, reopened.getCreatedBy());
+			assertEquals(format, describes, reopened.getDocumentContents());
+		}
+	}
+
 	public void testGetDocumentomment() throws SpreadsheetException {
 		Workbook wb = new HSSFWorkbook();
 		DocumentInfoSheet.create(wb, "Origins", DOCUMENT_URI);
