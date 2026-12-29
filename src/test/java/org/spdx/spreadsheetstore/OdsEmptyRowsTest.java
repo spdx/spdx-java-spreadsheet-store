@@ -173,4 +173,13 @@ public class OdsEmptyRowsTest {
 	public void leadingEmptyRowIsNotARow() throws IOException {
 		assertRowBounds(ODS_DIR + File.separator + V2_3 + "-leading-empty-row.ods", 1);
 	}
+
+	@Test
+	public void resizeRowsSkipsLeadingEmptyRow() throws InvalidSPDXAnalysisException, IOException {
+		try (FileInputStream stream = new FileInputStream(ODS_DIR + File.separator + V2_3 + "-leading-empty-row.ods")) {
+			SpdxSpreadsheet spreadsheet = new SpdxSpreadsheet(stream, new InMemSpdxStore(), new ModelCopyManager());
+			assertNull(spreadsheet.getPackageInfoSheet().getSheet().getRow(0));
+			spreadsheet.resizeRow();
+		}
+	}
 }
