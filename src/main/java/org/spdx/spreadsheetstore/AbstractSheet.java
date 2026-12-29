@@ -302,9 +302,15 @@ public abstract class AbstractSheet {
 	 * Clears all data from the worksheet
 	 */
 	public void clear() {
-		for (int i = lastRowNum; i > firstRowNum; i--) {
+		if (sheet == null) {
+			return;
+		}
+		// lastRowNum stops at the first row with an empty first cell
+		for (int i = sheet.getLastRowNum(); i > firstRowNum; i--) {
 			Row row = sheet.getRow(i);
-			sheet.removeRow(row);
+			if (row != null) {
+				sheet.removeRow(row);
+			}
 		}
 		lastRowNum = firstRowNum;
 	}	

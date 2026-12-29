@@ -191,6 +191,44 @@ public class DocumentInfoSheetTest extends TestCase {
 		}
 	}
 
+	/** Values from before the update must not remain, in any order of calls. */
+	public void testUpdatingLoadedSheetRemovesOldValues() throws SpreadsheetException {
+		Collection<String> three = Arrays.asList("A", "B", "C");
+		Collection<String> two = Arrays.asList("X", "Y");
+		Collection<String> one = Arrays.asList("Z");
+		for (java.util.function.Supplier<Workbook> workbookFactory : SpreadsheetTestUtils.WORKBOOK_FACTORIES) {
+			Workbook wb = workbookFactory.get();
+			String format = "[format=" + wb.getClass().getSimpleName() + "]";
+			DocumentInfoSheet.create(wb, "Origins", DOCUMENT_URI);
+			DocumentInfoSheet originsSheet = openOrigins(wb);
+			originsSheet.setCreatedBy(three);
+			originsSheet.setDocumentDescribes(three);
+
+			originsSheet = openOrigins(wb);
+			originsSheet.setDocumentDescribes(one);
+			originsSheet.setCreatedBy(two);
+			assertEquals(format, two, originsSheet.getCreatedBy());
+			assertEquals(format, one, originsSheet.getDocumentContents());
+
+			originsSheet = openOrigins(wb);
+			originsSheet.setCreatedBy(java.util.Collections.emptyList());
+			assertTrue(format, originsSheet.getCreatedBy().isEmpty());
+			originsSheet.setCreatedBy(three);
+			originsSheet.setDocumentDescribes(three);
+
+			originsSheet = openOrigins(wb);
+			originsSheet.clear();
+			assertEquals(format, 0, originsSheet.getSheet().getLastRowNum());
+			originsSheet.setDocumentDescribes(one);
+			originsSheet.setCreatedBy(three);
+			assertEquals(format, one, originsSheet.getDocumentContents());
+		}
+	}
+
+	private DocumentInfoSheet openOrigins(Workbook wb) throws SpreadsheetException {
+		return DocumentInfoSheet.openVersion(wb, "Origins", SpdxSpreadsheet.CURRENT_VERSION, modelStore, copyManager);
+	}
+
 	public void testGetDocumentomment() throws SpreadsheetException {
 		Workbook wb = new HSSFWorkbook();
 		DocumentInfoSheet.create(wb, "Origins", DOCUMENT_URI);

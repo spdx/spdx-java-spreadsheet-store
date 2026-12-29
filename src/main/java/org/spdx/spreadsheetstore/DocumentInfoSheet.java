@@ -105,6 +105,22 @@ public abstract class DocumentInfoSheet extends AbstractSheet {
 		return dataRow;
 	}
 	
+	/**
+	 * Remove the cells of a column from a data row to the end of the sheet.
+	 *
+	 * @param colNum Cell column number.
+	 * @param rowIndex Index of the first data row to remove the cell from.
+	 */
+	protected void removeDataCells(int colNum, int rowIndex) {
+		for (int i = firstRowNum + DATA_ROW_NUM + rowIndex; i <= sheet.getLastRowNum(); i++) {
+			Row row = sheet.getRow(i);
+			Cell cell = row == null ? null : row.getCell(colNum);
+			if (cell != null) {
+				row.removeCell(cell);
+			}
+		}
+	}
+
 	protected Cell getOrCreateDataCell(int colNum) {
 		Cell cell = getDataRow().getCell(colNum);
 		if (cell == null) {

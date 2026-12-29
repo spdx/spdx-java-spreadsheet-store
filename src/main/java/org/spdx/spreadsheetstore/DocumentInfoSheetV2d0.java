@@ -236,16 +236,7 @@ public class DocumentInfoSheetV2d0 extends DocumentInfoSheet {
 	public void setCreatedBy(Collection<String> createdByCollection) {
 		if (Objects.isNull(createdByCollection) || createdByCollection.isEmpty()) {
 			setDataCellStringValue(CREATED_BY_COL, "");
-			int i = firstRowNum + DATA_ROW_NUM + 1;
-			Row nextRow = sheet.getRow(i);
-			while (nextRow != null) {
-				Cell createdByCell = nextRow.getCell(CREATED_BY_COL);
-				if (createdByCell != null) {
-					createdByCell.setCellValue("");
-				}
-				i++;
-				nextRow = sheet.getRow(i);
-			}
+			removeDataCells(CREATED_BY_COL, 1);
 			return;
 		}
 		String[] createdBy = createdByCollection.toArray(new String[createdByCollection.size()]);
@@ -258,14 +249,7 @@ public class DocumentInfoSheetV2d0 extends DocumentInfoSheet {
 			}
 			cell.setCellValue(createdBy[i]);
 		}
-		// delete any remaining rows
-		for (int i = firstRowNum + DATA_ROW_NUM + createdBy.length; i <= this.lastRowNum; i++) {
-			Row row = sheet.getRow(i);
-			Cell cell = row.getCell(CREATED_BY_COL);
-			if (cell != null) {
-				row.removeCell(cell);
-			}
-		}
+		removeDataCells(CREATED_BY_COL, createdBy.length);
 	}
 	
 	@Override
@@ -501,16 +485,7 @@ public class DocumentInfoSheetV2d0 extends DocumentInfoSheet {
 		String[] contents = contentsCollection.toArray(new String[contentsCollection.size()]);
 		if (contents == null || contents.length < 1) {
 			setDataCellStringValue(DOCUMENT_DESCRIBES_COL, "");
-			int i = firstRowNum + DATA_ROW_NUM + 1;
-			Row nextRow = sheet.getRow(i);
-			while (nextRow != null) {
-				Cell documentDescribesCell = nextRow.getCell(DOCUMENT_DESCRIBES_COL);
-				if (documentDescribesCell != null) {
-					documentDescribesCell.setCellValue("");
-				}
-				i++;
-				nextRow = sheet.getRow(i);
-			}
+			removeDataCells(DOCUMENT_DESCRIBES_COL, 1);
 			return;
 		}
 		setDataCellStringValue(DOCUMENT_DESCRIBES_COL, contents[0]);
@@ -522,14 +497,7 @@ public class DocumentInfoSheetV2d0 extends DocumentInfoSheet {
 			}
 			cell.setCellValue(contents[i]);
 		}
-		// delete any remaining rows
-		for (int i = firstRowNum + DATA_ROW_NUM + contents.length; i <= this.lastRowNum; i++) {
-			Row row = sheet.getRow(i);
-			Cell cell = row.getCell(DOCUMENT_DESCRIBES_COL);
-			if (cell != null) {
-				row.removeCell(cell);
-			}
-		}
+		removeDataCells(DOCUMENT_DESCRIBES_COL, contents.length);
 	}
 
 
@@ -558,16 +526,7 @@ public class DocumentInfoSheetV2d0 extends DocumentInfoSheet {
 	public void setExternalDocumentRefs(Collection<ExternalDocumentRef> externalDocumentRefColleciton) throws SpreadsheetException {
 		if (Objects.isNull(externalDocumentRefColleciton) || externalDocumentRefColleciton.size() < 1) {
 			setDataCellStringValue(EXTERNAL_DOC_REFS_COL, "");
-			int i = firstRowNum + DATA_ROW_NUM + 1;
-			Row nextRow = sheet.getRow(i);
-			while (nextRow != null) {
-				Cell externalDocRefsCell = nextRow.getCell(EXTERNAL_DOC_REFS_COL);
-				if (externalDocRefsCell != null) {
-					externalDocRefsCell.setCellValue("");
-				}
-				i++;
-				nextRow = sheet.getRow(i);
-			}
+			removeDataCells(EXTERNAL_DOC_REFS_COL, 1);
 			return;
 		}
 		
@@ -590,14 +549,7 @@ public class DocumentInfoSheetV2d0 extends DocumentInfoSheet {
 				throw(new SpreadsheetException("Error getting external document reference",e));
 			}
 		}
-		// delete any remaining rows
-		for (int i = firstRowNum + DATA_ROW_NUM + externalDocumentRefs.length; i <= this.lastRowNum; i++) {
-			Row row = sheet.getRow(i);
-			Cell cell = row.getCell(EXTERNAL_DOC_REFS_COL);
-			if (cell != null) {
-				row.removeCell(cell);
-			}
-		}
+		removeDataCells(EXTERNAL_DOC_REFS_COL, externalDocumentRefs.length);
 	}
 	
 	static Pattern getExternalDocPattern() {
