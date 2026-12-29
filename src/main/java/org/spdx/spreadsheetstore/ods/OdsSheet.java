@@ -46,7 +46,6 @@ public class OdsSheet implements Sheet {
 	private final OdsWorkbook workbook;
 	private final com.github.miachm.sods.Sheet sodsSheet;
 	private final NavigableMap<Integer, OdsRow> rows = new TreeMap<>();
-
 	private final List<CellRangeAddress> mergedRegions = new ArrayList<>();
 
 	/**
@@ -89,7 +88,11 @@ public class OdsSheet implements Sheet {
 		if (row != null) {
 			return row;
 		}
-		if (rownum >= 0 && rownum < sodsSheet.getMaxRows()) {
+		// Null outside the content range, as in POI: SODS loads empty rows before and after
+		// the data as real rows.
+		// Empty rows inside the range are returned; POI returns null for those not created.
+		if (rownum >= 0 && rownum >= sodsSheet.getFirstRowWithContent()
+				&& rownum <= sodsSheet.getLastRowWithContent()) {
 			OdsRow newRow = new OdsRow(this, rownum);
 			rows.put(rownum, newRow);
 			return newRow;
@@ -107,55 +110,19 @@ public class OdsSheet implements Sheet {
 		}
 	}
 
-	private boolean hasData() {
-		if (!rows.isEmpty()) {
-			return true;
+	@Override
+	public synchronized int getFirstRowNum() {
+		int first = sodsSheet.getFirstRowWithContent();
+		if (rows.isEmpty()) {
+			return first;
 		}
-		com.github.miachm.sods.Range dataRange = sodsSheet.getDataRange();
-		if (dataRange == null) {
-			return false;
-		}
-		for (int r = dataRange.getRow(); r <= dataRange.getLastRow(); r++) {
-			for (int c = dataRange.getColumn(); c <= dataRange.getLastColumn(); c++) {
-				com.github.miachm.sods.Range range = sodsSheet.getRange(r, c);
-				if (range.getValue() != null || range.getFormula() != null || range.getAnnotation() != null) {
-					return true;
-				}
-			}
-		}
-		return false;
+		return first < 0 ? rows.firstKey() : Math.min(rows.firstKey(), first);
 	}
 
 	@Override
-	public int getFirstRowNum() {
-		if (!hasData()) {
-			return -1;
-		}
-		com.github.miachm.sods.Range dataRange = sodsSheet.getDataRange();
-		if (!rows.isEmpty()) {
-			int firstRow = rows.firstKey();
-			if (dataRange != null) {
-				return Math.min(firstRow, dataRange.getRow());
-			}
-			return firstRow;
-		}
-		return dataRange.getRow();
-	}
-
-	@Override
-	public int getLastRowNum() {
-		if (!hasData()) {
-			return -1;
-		}
-		com.github.miachm.sods.Range dataRange = sodsSheet.getDataRange();
-		if (!rows.isEmpty()) {
-			int lastRow = rows.lastKey();
-			if (dataRange != null) {
-				return Math.max(lastRow, dataRange.getLastRow());
-			}
-			return lastRow;
-		}
-		return dataRange.getLastRow();
+	public synchronized int getLastRowNum() {
+		int last = sodsSheet.getLastRowWithContent();
+		return rows.isEmpty() ? last : Math.max(rows.lastKey(), last);
 	}
 
 	@Override
