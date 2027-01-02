@@ -408,4 +408,41 @@ public class OdsWorkbookTest {
 		assertNull(sheet.getRow(0));
 		assertFalse(sheet.iterator().hasNext());
 	}
+
+	@Test
+	public void testRemovedOrReplacedRowHasDefaultHeightAndIsVisible() {
+		Sheet sheet = new OdsWorkbook().createSheet("Heights");
+		for (int i = 0; i < 4; i++) {
+			sheet.createRow(i).createCell(0).setCellValue("x");
+			sheet.getRow(i).setHeightInPoints(40f);
+			sheet.getRow(i).setZeroHeight(true);
+		}
+		sheet.removeRow(sheet.getRow(1));
+		sheet.createRow(2);
+		for (int i = 1; i <= 2; i++) {
+			assertFalse("row " + i, sheet.getRow(i).getZeroHeight());
+			assertEquals("row " + i, 15.0f, sheet.getRow(i).getHeightInPoints(), 0.001f);
+		}
+	}
+
+	/** The value of a merged region is in its top-left cell; removing the cells it covers keeps it. */
+	@Test
+	public void testRemovingCoveredCellsKeepsMergedValue() {
+		Sheet sheet = new OdsWorkbook().createSheet("Merged");
+		for (int i = 0; i < 4; i++) {
+			sheet.createRow(i).createCell(0);
+		}
+		sheet.getRow(0).getCell(0).setCellValue("merged");
+		sheet.getRow(2).createCell(1).setCellValue("x");
+		sheet.addMergedRegion(new CellRangeAddress(0, 3, 0, 0));
+
+		sheet.getRow(1).removeCell(sheet.getRow(1).getCell(0));
+		sheet.createRow(2);
+		sheet.removeRow(sheet.getRow(3));
+		assertEquals("merged", sheet.getRow(0).getCell(0).getStringCellValue());
+		assertNull(sheet.getRow(2).getCell(1));
+
+		sheet.removeRow(sheet.getRow(0));
+		assertEquals(-1, ((OdsSheet) sheet).getSodsSheet().getLastRowWithContent());
+	}
 }

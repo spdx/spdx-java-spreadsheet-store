@@ -37,13 +37,27 @@ public class OdsRow implements Row {
 	}
 
 	/**
-	 * Clears all cells in this row, setting their SODS range values to null.
+	 * Clears value, formula, annotation and style of every cell in this row.
 	 */
-	public void clear() {
-		for (OdsCell cell : cells.values()) {
-			cell.getSodsRange().setValue(null);
+	public synchronized void clear() {
+		com.github.miachm.sods.Sheet sodsSheet = sheet.getSodsSheet();
+		int maxCols = sodsSheet.getMaxColumns();
+		com.github.miachm.sods.Range row = sodsSheet.getRange(rowNum, 0, 1, maxCols);
+		if (row.isPartOfMerge()) {
+			for (int col = 0; col < maxCols; col++) {
+				clearCell(sodsSheet.getRange(rowNum, col));
+			}
+		} else {
+			row.clear();
 		}
 		cells.clear();
+	}
+
+	/** Skips covered cells: clearing one clears the top-left cell of its merged region. */
+	private static void clearCell(com.github.miachm.sods.Range cell) {
+		if (!cell.isCovered()) {
+			cell.clear();
+		}
 	}
 
 	private static final double MM_PER_PT = 25.4 / 72.0;
@@ -209,10 +223,10 @@ public class OdsRow implements Row {
 		return cellIterator();
 	}
 	@Override
-	public void removeCell(Cell cell) {
+	public synchronized void removeCell(Cell cell) {
 		if (cell instanceof OdsCell) {
 			int col = cell.getColumnIndex();
-			((OdsCell) cell).getSodsRange().setValue(null);
+			clearCell(((OdsCell) cell).getSodsRange());
 			cells.remove(col);
 		}
 	}

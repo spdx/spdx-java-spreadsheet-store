@@ -174,6 +174,44 @@ public class DocumentInfoSheetTest extends TestCase {
 		}
 	}
 
+	/** Reopening computes the last row from the first column only. */
+	public void testUpdatingLoadedSheet() throws SpreadsheetException {
+		Collection<String> three = Arrays.asList("A", "B", "C");
+		Collection<String> two = Arrays.asList("X", "Y");
+		Collection<String> one = Arrays.asList("Z");
+		for (java.util.function.Supplier<Workbook> workbookFactory : SpreadsheetTestUtils.WORKBOOK_FACTORIES) {
+			Workbook wb = workbookFactory.get();
+			String format = "[format=" + wb.getClass().getSimpleName() + "]";
+			DocumentInfoSheet.create(wb, "Origins", DOCUMENT_URI);
+			openOrigins(wb).setCreatedBy(three);
+
+			// other columns are kept
+			DocumentInfoSheet originsSheet = openOrigins(wb);
+			originsSheet.setDocumentDescribes(three);
+			assertEquals(format, three, originsSheet.getCreatedBy());
+			assertEquals(format, three, originsSheet.getDocumentContents());
+
+			// old values are removed
+			originsSheet = openOrigins(wb);
+			originsSheet.setDocumentDescribes(one);
+			originsSheet.setCreatedBy(two);
+			assertEquals(format, one, originsSheet.getDocumentContents());
+			assertEquals(format, two, originsSheet.getCreatedBy());
+			originsSheet = openOrigins(wb);
+			originsSheet.setCreatedBy(java.util.Collections.emptyList());
+			assertTrue(format, originsSheet.getCreatedBy().isEmpty());
+
+			originsSheet.setDocumentDescribes(three);
+			originsSheet = openOrigins(wb);
+			originsSheet.clear();
+			assertEquals(format, 0, originsSheet.getSheet().getLastRowNum());
+		}
+	}
+
+	private DocumentInfoSheet openOrigins(Workbook wb) throws SpreadsheetException {
+		return DocumentInfoSheet.openVersion(wb, "Origins", SpdxSpreadsheet.CURRENT_VERSION, modelStore, copyManager);
+	}
+
 	public void testGetDocumentomment() throws SpreadsheetException {
 		Workbook wb = new HSSFWorkbook();
 		DocumentInfoSheet.create(wb, "Origins", DOCUMENT_URI);
@@ -222,6 +260,8 @@ public class DocumentInfoSheetTest extends TestCase {
 		originsSheet.setExternalDocumentRefs(externalDocRefs);
 		Collection<ExternalDocumentRef> result = originsSheet.getExternalDocumentRefs();
 		assertModelObjectsEquiv(externalDocRefs, result);
+		originsSheet.setExternalDocumentRefs(Arrays.asList(ref2));
+		assertModelObjectsEquiv(Arrays.asList(ref2), originsSheet.getExternalDocumentRefs());
 	}
 
 	private void assertModelObjectsEquiv(Collection<? extends ModelObjectV2> mo1,

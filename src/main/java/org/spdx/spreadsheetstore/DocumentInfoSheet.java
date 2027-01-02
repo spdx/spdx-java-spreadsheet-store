@@ -91,7 +91,12 @@ public abstract class DocumentInfoSheet extends AbstractSheet {
 	
 	protected Row getDataRow(int rowIndex) {
 		while (firstRowNum + DATA_ROW_NUM + rowIndex > lastRowNum) {
-			addRow();
+			// lastRowNum ignores rows with an empty first cell: keep them, addRow() replaces them
+			if (sheet.getRow(lastRowNum + 1) == null) {
+				addRow();
+			} else {
+				lastRowNum++;
+			}
 		}
 		Row dataRow = sheet.getRow(firstRowNum + DATA_ROW_NUM + rowIndex);
 		if (dataRow == null) {
@@ -100,6 +105,22 @@ public abstract class DocumentInfoSheet extends AbstractSheet {
 		return dataRow;
 	}
 	
+	/**
+	 * Remove the cells of a column from a data row to the end of the sheet.
+	 *
+	 * @param colNum Cell column number.
+	 * @param rowIndex Index of the first data row to remove the cell from.
+	 */
+	protected void removeDataCells(int colNum, int rowIndex) {
+		for (int i = firstRowNum + DATA_ROW_NUM + rowIndex; i <= sheet.getLastRowNum(); i++) {
+			Row row = sheet.getRow(i);
+			Cell cell = row == null ? null : row.getCell(colNum);
+			if (cell != null) {
+				row.removeCell(cell);
+			}
+		}
+	}
+
 	protected Cell getOrCreateDataCell(int colNum) {
 		Cell cell = getDataRow().getCell(colNum);
 		if (cell == null) {
