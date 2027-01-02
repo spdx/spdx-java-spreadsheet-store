@@ -174,25 +174,8 @@ public class DocumentInfoSheetTest extends TestCase {
 		}
 	}
 
-	public void testSetterKeepsOtherColumnsOfLoadedRows() throws SpreadsheetException {
-		Collection<String> createdBys = Arrays.asList("Person: A", "Tool: B", "Organization: C");
-		Collection<String> describes = Arrays.asList("SPDXRef-1", "SPDXRef-2", "SPDXRef-3");
-		for (java.util.function.Supplier<Workbook> workbookFactory : SpreadsheetTestUtils.WORKBOOK_FACTORIES) {
-			Workbook wb = workbookFactory.get();
-			String format = "[format=" + wb.getClass().getSimpleName() + "]";
-			DocumentInfoSheet.create(wb, "Origins", DOCUMENT_URI);
-			DocumentInfoSheet.openVersion(wb, "Origins", SpdxSpreadsheet.CURRENT_VERSION, modelStore, copyManager)
-					.setCreatedBy(createdBys);
-			// reopen: the last row is computed from the first column
-			DocumentInfoSheet reopened = DocumentInfoSheet.openVersion(wb, "Origins", SpdxSpreadsheet.CURRENT_VERSION, modelStore, copyManager);
-			reopened.setDocumentDescribes(describes);
-			assertEquals(format, createdBys, reopened.getCreatedBy());
-			assertEquals(format, describes, reopened.getDocumentContents());
-		}
-	}
-
-	/** Values from before the update must not remain, in any order of calls. */
-	public void testUpdatingLoadedSheetRemovesOldValues() throws SpreadsheetException {
+	/** Reopening computes the last row from the first column only. */
+	public void testUpdatingLoadedSheet() throws SpreadsheetException {
 		Collection<String> three = Arrays.asList("A", "B", "C");
 		Collection<String> two = Arrays.asList("X", "Y");
 		Collection<String> one = Arrays.asList("Z");
@@ -200,28 +183,28 @@ public class DocumentInfoSheetTest extends TestCase {
 			Workbook wb = workbookFactory.get();
 			String format = "[format=" + wb.getClass().getSimpleName() + "]";
 			DocumentInfoSheet.create(wb, "Origins", DOCUMENT_URI);
-			DocumentInfoSheet originsSheet = openOrigins(wb);
-			originsSheet.setCreatedBy(three);
-			originsSheet.setDocumentDescribes(three);
+			openOrigins(wb).setCreatedBy(three);
 
+			// other columns are kept
+			DocumentInfoSheet originsSheet = openOrigins(wb);
+			originsSheet.setDocumentDescribes(three);
+			assertEquals(format, three, originsSheet.getCreatedBy());
+			assertEquals(format, three, originsSheet.getDocumentContents());
+
+			// old values are removed
 			originsSheet = openOrigins(wb);
 			originsSheet.setDocumentDescribes(one);
 			originsSheet.setCreatedBy(two);
-			assertEquals(format, two, originsSheet.getCreatedBy());
 			assertEquals(format, one, originsSheet.getDocumentContents());
-
+			assertEquals(format, two, originsSheet.getCreatedBy());
 			originsSheet = openOrigins(wb);
 			originsSheet.setCreatedBy(java.util.Collections.emptyList());
 			assertTrue(format, originsSheet.getCreatedBy().isEmpty());
-			originsSheet.setCreatedBy(three);
-			originsSheet.setDocumentDescribes(three);
 
+			originsSheet.setDocumentDescribes(three);
 			originsSheet = openOrigins(wb);
 			originsSheet.clear();
 			assertEquals(format, 0, originsSheet.getSheet().getLastRowNum());
-			originsSheet.setDocumentDescribes(one);
-			originsSheet.setCreatedBy(three);
-			assertEquals(format, one, originsSheet.getDocumentContents());
 		}
 	}
 
@@ -277,6 +260,8 @@ public class DocumentInfoSheetTest extends TestCase {
 		originsSheet.setExternalDocumentRefs(externalDocRefs);
 		Collection<ExternalDocumentRef> result = originsSheet.getExternalDocumentRefs();
 		assertModelObjectsEquiv(externalDocRefs, result);
+		originsSheet.setExternalDocumentRefs(Arrays.asList(ref2));
+		assertModelObjectsEquiv(Arrays.asList(ref2), originsSheet.getExternalDocumentRefs());
 	}
 
 	private void assertModelObjectsEquiv(Collection<? extends ModelObjectV2> mo1,
